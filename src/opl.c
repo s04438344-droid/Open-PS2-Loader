@@ -79,7 +79,7 @@ static int loadGame(VampSave *s) {
     return 0;
 }
 
-int main(int argc, char *argv) {
+int main(int argc, char **argv) {
     SifInitRpc(0);
     SifLoadModule("rom0:SIO2MAN", 0, NULL);
     SifLoadModule("rom0:PADMAN", 0, NULL);
