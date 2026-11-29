@@ -11,7 +11,7 @@
 #include <string.h>
 #include <math.h>
 
-static const u8 font8x8[][8] = {
+static const u8 font8x8[] = {
     {0,0,0,0,0,0,0,0}, {0x18,0x18,0x18,0x18,0x18,0,0x18,0}, {0x6C,0x6C,0,0,0,0,0,0},
     {0x36,0x7F,0x36,0x36,0x7F,0x36,0,0}, {0x0C,0x3E,0x03,0x1E,0x30,0x1F,0x0C,0},
     {0x63,0x33,0x18,0x0C,0x66,0x63,0,0}, {0x1C,0x36,0x1C,0x6E,0x3B,0x33,0x6E,0},
@@ -60,7 +60,7 @@ static const u8 font8x8[][8] = {
     {0x07,0x0C,0x0C,0x38,0x0C,0x0C,0x07,0}, {0x6E,0x3B,0,0,0,0,0,0}, {0,0,0,0,0,0,0,0}
 };
 
-typedef struct { int wave, score, level, fireRate, hp, maxHp; } VampSave;
+typedef struct { int wave, score, level, fireRate, damage, hp, maxHp; float moveSpeed; } VampSave;
 typedef struct { float x, y, hp, maxHp, speed; int active, isBoss; } VampEnemy;
 typedef struct { float x, y, vx, vy; int active; } VampBullet;
 
@@ -113,13 +113,14 @@ int main(int argc, char *argv[]) {
     gsKit_init_screen(gs);
     gsKit_mode_switch(gs, GS_ONESHOT);
 
-    VampSave game = {1, 0, 1, 20, 100, 100};
-    VampEnemy *enemies = calloc(35, sizeof(VampEnemy));
-    VampBullet *bullets = calloc(25, sizeof(VampBullet));
+    VampSave game = {1, 0, 1, 22, 15, 100, 100, 3.2f};
+    VampEnemy *enemies = calloc(18, sizeof(VampEnemy));
+    VampBullet *bullets = calloc(20, sizeof(VampBullet));
     char *hud = malloc(64);
-    int inMenu = 1, menuOpt = 0, hasSave = loadGame(&game);
+    int state = 0; // 0 = Menu, 1 = Jogando, 2 = Escolha de Upgrade
+    int menuOpt = 0, upgOpt = 0, hasSave = loadGame(&game);
     float px = 320.0f, py = 224.0f;
-    int shootTimer = 0, spawnTimer = 0, killsInWave = 0, msgTimer = 0;
+    int shootTimer = 0, spawnTimer = 0, killsInWave = 0, bossActive = 0, msgTimer = 0;
     u32 oldPad = 0;
     struct padButtonStatus buttons;
 
@@ -134,7 +135,7 @@ int main(int argc, char *argv[]) {
         gsKit_clear(gs, GS_SETREG_RGBAQ(15, 15, 25, 0, 0));
         gsKit_prim_sprite(gs, 16, 40, 624, 432, 1, GS_SETREG_RGBAQ(28, 28, 45, 0, 0));
 
-        if (inMenu) {
+        if (state == 0) {
             drawStr(gs, 130, 100, 2, "=== VAMPIRE ASCII PS2 ===", GS_SETREG_RGBAQ(255, 215, 0, 0, 0));
             u64 c0 = (menuOpt == 0) ? GS_SETREG_RGBAQ(0, 255, 180, 0, 0) : GS_SETREG_RGBAQ(180, 180, 180, 0, 0);
             u64 c1 = (menuOpt == 1) ? GS_SETREG_RGBAQ(0, 255, 180, 0, 0) : GS_SETREG_RGBAQ(100, 100, 100, 0, 0);
@@ -144,95 +145,135 @@ int main(int argc, char *argv[]) {
 
             if ((pressed & (PAD_UP | PAD_DOWN)) && hasSave) menuOpt = !menuOpt;
             if (pressed & PAD_CROSS) {
-                if (menuOpt == 0) game = (VampSave){1, 0, 1, 20, 100, 100};
+                if (menuOpt == 0) game = (VampSave){1, 0, 1, 22, 15, 100, 100, 3.2f};
                 else if (hasSave) { loadGame(&game); game.hp = game.maxHp; }
-                memset(enemies, 0, 35 * sizeof(VampEnemy));
-                memset(bullets, 0, 25 * sizeof(VampBullet));
-                px = 320.0f; py = 224.0f; killsInWave = 0; inMenu = 0;
+                memset(enemies, 0, 18 * sizeof(VampEnemy));
+                memset(bullets, 0, 20 * sizeof(VampBullet));
+                px = 320.0f; py = 224.0f; killsInWave = 0; bossActive = 0; state = 1;
+            }
+        } else if (state == 2) {
+            // TELA DE ESCOLHA DE MELHORIA AO SUBIR DE NIVEL
+            gsKit_prim_sprite(gs, 90, 95, 550, 345, 1, GS_SETREG_RGBAQ(20, 20, 38, 0, 0));
+            drawStr(gs, 150, 115, 2, "SUBIU DE NIVEL! ESCOLHA:", GS_SETREG_RGBAQ(255, 215, 0, 0, 0));
+            u64 u0 = (upgOpt == 0) ? GS_SETREG_RGBAQ(0, 255, 180, 0, 0) : GS_SETREG_RGBAQ(180, 180, 180, 0, 0);
+            u64 u1 = (upgOpt == 1) ? GS_SETREG_RGBAQ(0, 255, 180, 0, 0) : GS_SETREG_RGBAQ(180, 180, 180, 0, 0);
+            u64 u2 = (upgOpt == 2) ? GS_SETREG_RGBAQ(0, 255, 180, 0, 0) : GS_SETREG_RGBAQ(180, 180, 180, 0, 0);
+            drawStr(gs, 130, 175, 2, upgOpt == 0 ? "> + VELOCIDADE DE TIRO" : "  + VELOCIDADE DE TIRO", u0);
+            drawStr(gs, 130, 215, 2, upgOpt == 1 ? "> + DANO E VIDA MAXIMA" : "  + DANO E VIDA MAXIMA", u1);
+            drawStr(gs, 130, 255, 2, upgOpt == 2 ? "> + VELOCIDADE DE CORRIDA" : "  + VELOCIDADE DE CORRIDA", u2);
+            drawStr(gs, 170, 310, 2, "(X) CONFIRMAR ESCOLHA", GS_SETREG_RGBAQ(150, 150, 190, 0, 0));
+
+            if (pressed & PAD_UP) upgOpt = (upgOpt + 2) % 3;
+            if (pressed & PAD_DOWN) upgOpt = (upgOpt + 1) % 3;
+            if (pressed & PAD_CROSS) {
+                if (upgOpt == 0 && game.fireRate > 5) game.fireRate -= 3;
+                if (upgOpt == 1) { game.damage += 6; game.maxHp += 20; game.hp = game.maxHp; }
+                if (upgOpt == 2 && game.moveSpeed < 6.0f) game.moveSpeed += 0.45f;
+                state = 1;
             }
         } else {
-            if ((pad & PAD_LEFT) && px > 24) px -= 3.2f;
-            if ((pad & PAD_RIGHT) && px < 600) px += 3.2f;
-            if ((pad & PAD_UP) && py > 48) py -= 3.2f;
-            if ((pad & PAD_DOWN) && py < 410) py += 3.2f;
-            if (pressed & PAD_START) { saveGame(&game); hasSave = 1; inMenu = 1; }
+            if ((pad & PAD_LEFT) && px > 24) px -= game.moveSpeed;
+            if ((pad & PAD_RIGHT) && px < 600) px += game.moveSpeed;
+            if ((pad & PAD_UP) && py > 48) py -= game.moveSpeed;
+            if ((pad & PAD_DOWN) && py < 410) py += game.moveSpeed;
+            if (pressed & PAD_START) state = 0;
 
-            if (++spawnTimer > (42 - (game.wave > 25 ? 25 : game.wave))) {
-                spawnTimer = 0;
-                for (int i = 0; i < 35; i++) {
-                    if (!enemies[i].active) {
-                        int s = rand() % 4;
-                        enemies[i].x = (s == 0) ? 24 : (s == 1) ? 605 : (30 + rand() % 570);
-                        enemies[i].y = (s == 2) ? 48 : (s == 3) ? 415 : (55 + rand() % 350);
-                        enemies[i].isBoss = 0;
-                        enemies[i].maxHp = 15 + game.wave * 5;
-                        enemies[i].hp = enemies[i].maxHp;
-                        enemies[i].speed = 1.0f + game.wave * 0.08f;
-                        enemies[i].active = 1;
-                        break;
-                    }
-                }
-            }
-
-            if (++shootTimer >= game.fireRate) {
-                shootTimer = 0;
-                int target = -1; float best = 99999.0f;
-                for (int i = 0; i < 35; i++) {
-                    if (enemies[i].active) {
-                        float dx = enemies[i].x - px, dy = enemies[i].y - py;
-                        float d = sqrtf(dx * dx + dy * dy);
-                        if (d < best) { best = d; target = i; }
-                    }
-                }
-                if (target != -1) {
-                    for (int b = 0; b < 25; b++) {
-                        if (!bullets[b].active) {
-                            float dx = enemies[target].x - px, dy = enemies[target].y - py;
-                            float l = sqrtf(dx * dx + dy * dy);
-                            bullets[b] = (VampBullet){px, py, (dx / l) * 6.5f, (dy / l) * 6.5f, 1};
-                            break;
-                        }
-                    }
-                }
-            }
-
-            for (int b = 0; b < 25; b++) {
-                if (!bullets[b].active) continue;
+            // Spawn controlado de inimigos comuns (maximo 18 na tela)
+            int spawnDelay = 65 - (game.wave * 2);
+if (spawnDelay < 28) spawnDelay = 28;
+if (++spawnTimer >= spawnDelay) {
+spawnTimer = 0;
+for (int i = 0; i < 18; i++) {
+if (!enemies[i].active) {
+int s = rand() % 4;
+enemies[i].x = (s == 0) ? 24 : (s == 1) ? 605 : (30 + rand() % 570);
+enemies[i].y = (s == 2) ? 48 : (s == 3) ? 415 : (55 + rand() % 350);
+enemies[i].isBoss = 0;
+enemies[i].maxHp = 18 + game.wave * 6;
+enemies[i].hp = enemies[i].maxHp;
+enemies[i].speed = 0.95f + game.wave * 0.06f;
+enemies[i].active = 1;
+break;
+}
+}
+}
+if (++shootTimer >= game.fireRate) {
+shootTimer = 0;
+int target = -1; float best = 99999.0f;
+for (int i = 0; i < 18; i++) {
+if (enemies[i].active) {
+float dx = enemies[i].x - px, dy = enemies[i].y - py;
+float d = sqrtf(dx * dx + dy * dy);
+if (d < best) { best = d; target = i; }
+}
+}
+if (target != -1) {
+for (int b = 0; b < 20; b++) {
+if (!bullets[b].active) {
+float dx = enemies[target].x - px, dy = enemies[target].y - py;
+float l = sqrtf(dx * dx + dy * dy);
+bullets[b] = (VampBullet){px, py, (dx / l) * 6.5f, (dy / l) * 6.5f, 1};
+break;
+}
+}
+}
+}
+for (int b = 0; b < 20; b++) {
+if (!bullets[b].active) continue;
 bullets[b].x += bullets[b].vx; bullets[b].y += bullets[b].vy;
 if (bullets[b].x < 18 || bullets[b].x > 615 || bullets[b].y < 42 || bullets[b].y > 425) {
 bullets[b].active = 0; continue;
 }
 drawStr(gs, (int)bullets[b].x, (int)bullets[b].y, 2, "*", GS_SETREG_RGBAQ(255, 230, 40, 0, 0));
 }
-for (int i = 0; i < 35; i++) {
+for (int i = 0; i < 18; i++) {
 if (!enemies[i].active) continue;
 float dx = px - enemies[i].x, dy = py - enemies[i].y;
 float l = sqrtf(dx * dx + dy * dy);
 if (l > 1.0f) { enemies[i].x += (dx / l) * enemies[i].speed; enemies[i].y += (dy / l) * enemies[i].speed; }
 if (l < (enemies[i].isBoss ? 22.0f : 14.0f)) {
 game.hp -= enemies[i].isBoss ? 2 : 1;
-if (game.hp <= 0) { inMenu = 1; hasSave = loadGame(&game); }
+if (game.hp <= 0) { state = 0; hasSave = loadGame(&game); }
 }
-for (int b = 0; b < 25; b++) {
+for (int b = 0; b < 20; b++) {
 if (!bullets[b].active) continue;
 if (fabsf(bullets[b].x - enemies[i].x) < 16 && fabsf(bullets[b].y - enemies[i].y) < 16) {
 bullets[b].active = 0;
-enemies[i].hp -= (12 + game.level * 3);
+enemies[i].hp -= game.damage;
 if (enemies[i].hp <= 0) {
+int wasBoss = enemies[i].isBoss;
 enemies[i].active = 0;
-game.score += enemies[i].isBoss ? 100 : 10;
-if (++killsInWave >= 15) {
-killsInWave = 0; game.wave++; game.level++;
-if (game.fireRate > 6) game.fireRate -= 2;
-game.hp = game.maxHp; saveGame(&game); hasSave = 1; msgTimer = 90;
-enemies[i] = (VampEnemy){320.0f, 65.0f, 120.0f * game.wave, 120.0f * game.wave, 0.85f, 1, 1};
+game.score += wasBoss ? 150 : 10;
+if (wasBoss) {
+// SO SALVA E AVANCA ONDA DEPOIS DE DERROTAR O CHEFAO
+bossActive = 0;
+killsInWave = 0;
+game.wave++;
+game.hp = game.maxHp;
+saveGame(&game);
+hasSave = 1;
+msgTimer = 75;
+} else {
+killsInWave++;
+// Sobe de nivel a cada 15 abates e abre escolha de poder
+if (killsInWave % 15 == 0) {
+game.level++;
+upgOpt = 0;
+state = 2;
+// Spawna 1 unico chefao se nao houver nenhum ativo
+if (!bossActive) {
+bossActive = 1;
+enemies[i] = (VampEnemy){320.0f, 65.0f, 140.0f * game.wave, 140.0f * game.wave, 0.85f, 1, 1};
+}
+}
 }
 }
 break;
 }
 }
 if (enemies[i].isBoss) {
-gsKit_prim_sprite(gs, (int)enemies[i].x - 4, (int)enemies[i].y - 8, (int)enemies[i].x + 48, (int)enemies[i].y - 3, 1, GS_SETREG_RGBAQ(200, 0, 255, 0, 0));
+int barW = (int)((enemies[i].hp / enemies[i].maxHp) * 52);
+gsKit_prim_sprite(gs, (int)enemies[i].x - 4, (int)enemies[i].y - 8, (int)enemies[i].x - 4 + barW, (int)enemies[i].y - 3, 1, GS_SETREG_RGBAQ(200, 0, 255, 0, 0));
 drawStr(gs, (int)enemies[i].x, (int)enemies[i].y, 2, "(B)", GS_SETREG_RGBAQ(230, 80, 255, 0, 0));
 } else {
 u64 c = (game.wave % 2 == 0) ? GS_SETREG_RGBAQ(255, 80, 80, 0, 0) : GS_SETREG_RGBAQ(80, 255, 100, 0, 0);
@@ -243,11 +284,11 @@ gsKit_prim_sprite(gs, (int)px - 2, (int)py - 2, (int)px + 18, (int)py + 18, 1, G
 drawStr(gs, (int)px, (int)py, 2, "@", GS_SETREG_RGBAQ(255, 255, 255, 0, 0));
 gsKit_prim_sprite(gs, 16, 12, 166, 28, 1, GS_SETREG_RGBAQ(120, 20, 20, 0, 0));
 gsKit_prim_sprite(gs, 16, 12, 16 + (game.hp * 150) / game.maxHp, 28, 1, GS_SETREG_RGBAQ(40, 220, 80, 0, 0));
-sprintf(hud, "ONDA:%d NV:%d PTS:%d (START:SALVAR)", game.wave, game.level, game.score);
+sprintf(hud, "ONDA:%d NV:%d PTS:%d (START:MENU)", game.wave, game.level, game.score);
 drawStr(gs, 180, 14, 1, hud, GS_SETREG_RGBAQ(255, 255, 255, 0, 0));
 if (msgTimer > 0) {
 msgTimer--;
-drawStr(gs, 140, 200, 2, "CHEFAO SURGIU! SALVO!", GS_SETREG_RGBAQ(255, 100, 255, 0, 0));
+drawStr(gs, 110, 200, 2, "CHEFAO DERROTADO! SALVO!", GS_SETREG_RGBAQ(80, 255, 180, 0, 0));
 }
 }
 gsKit_queue_exec(gs);
