@@ -1,4 +1,4 @@
-EE_BIN = VAMPIRE_PS2.ELF
+EE_BIN = OPNPS2LD.ELF
 
 EE_OBJS = src/opl.o src/renderman.o src/fntsys.o src/pad.o src/texcache.o src/ioman.o
 
@@ -9,6 +9,8 @@ EE_LDFLAGS = -L$(PS2SDK)/ee/lib -L$(PS2DEV)/gsKit/lib -L$(PS2SDK)/ports/lib
 EE_LIBS = -lgskit -ldmakit -lfreetype -lpad -lm -lc -lkernel
 
 all: $(EE_BIN)
+
+release: all
 
 clean:
 	rm -f $(EE_BIN) $(EE_OBJS)
