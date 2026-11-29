@@ -1,4 +1,4 @@
-EE_BIN = OPNPS2LD.ELF
+EE_BIN = OPNPS2LD-VAMPIRE.ELF
 EE_OBJS = src/opl.o
 EE_CFLAGS = -O2 -Wall
 EE_INCS = -I$(PS2SDK)/ee/include -I$(PS2SDK)/common/include -I$(PS2DEV)/gsKit/include
