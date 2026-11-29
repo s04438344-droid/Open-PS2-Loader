@@ -206,7 +206,7 @@ break;
 }
 }
 for (int b = 0; b < 20; b++) {
-VampBullet bl = bullets + b;
+VampBullet *bl = bullets + b;
 if (!bl->active) continue;
 bl->x += bl->vx; bl->y += bl->vy;
 if (bl->x < 18 || bl->x > 615 || bl->y < 42 || bl->y > 425) {
