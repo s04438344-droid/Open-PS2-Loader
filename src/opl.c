@@ -11,65 +11,50 @@
 #include <string.h>
 #include <math.h>
 
-static const u8 font8x8[] = {
-    {0,0,0,0,0,0,0,0}, {0x18,0x18,0x18,0x18,0x18,0,0x18,0}, {0x6C,0x6C,0,0,0,0,0,0},
-    {0x36,0x7F,0x36,0x36,0x7F,0x36,0,0}, {0x0C,0x3E,0x03,0x1E,0x30,0x1F,0x0C,0},
-    {0x63,0x33,0x18,0x0C,0x66,0x63,0,0}, {0x1C,0x36,0x1C,0x6E,0x3B,0x33,0x6E,0},
-    {0x06,0x06,0x03,0,0,0,0,0}, {0x18,0x0C,0x06,0x06,0x06,0x0C,0x18,0},
-    {0x06,0x0C,0x18,0x18,0x18,0x0C,0x06,0}, {0,0x66,0x3C,0xFF,0x3C,0x66,0,0},
-    {0,0x0C,0x0C,0x3F,0x0C,0x0C,0,0}, {0,0,0,0,0,0x0C,0x0C,0x06},
-    {0,0,0,0x3F,0,0,0,0}, {0,0,0,0,0,0x0C,0x0C,0}, {0x60,0x30,0x18,0x0C,0x06,0x03,0,0},
-    {0x3E,0x63,0x73,0x7B,0x6F,0x67,0x3E,0}, {0x0C,0x0E,0x0C,0x0C,0x0C,0x0C,0x3F,0},
-    {0x1E,0x33,0x30,0x1C,0x06,0x33,0x3F,0}, {0x1E,0x33,0x30,0x1C,0x30,0x33,0x1E,0},
-    {0x38,0x3C,0x36,0x33,0x7F,0x30,0x78,0}, {0x3F,0x03,0x1F,0x30,0x30,0x33,0x1E,0},
-    {0x1C,0x06,0x03,0x1F,0x33,0x33,0x1E,0}, {0x3F,0x33,0x30,0x18,0x0C,0x0C,0x0C,0},
-    {0x1E,0x33,0x33,0x1E,0x33,0x33,0x1E,0}, {0x1E,0x33,0x33,0x3E,0x30,0x18,0x0E,0},
-    {0,0x0C,0x0C,0,0,0x0C,0x0C,0}, {0,0x0C,0x0C,0,0,0x0C,0x0C,0x06},
-    {0x18,0x0C,0x06,0x03,0x06,0x0C,0x18,0}, {0,0,0x3F,0,0,0x3F,0,0},
-    {0x06,0x0C,0x18,0x30,0x18,0x0C,0x06,0}, {0x1E,0x33,0x30,0x18,0x0C,0,0x0C,0},
-    {0x3E,0x63,0x7B,0x7B,0x7B,0x03,0x1E,0}, {0x0C,0x1E,0x33,0x33,0x3F,0x33,0x33,0},
-    {0x3F,0x66,0x66,0x3E,0x66,0x66,0x3F,0}, {0x3C,0x66,0x03,0x03,0x03,0x66,0x3C,0},
-    {0x1F,0x36,0x66,0x66,0x66,0x36,0x1F,0}, {0x7F,0x46,0x16,0x1E,0x16,0x46,0x7F,0},
-    {0x7F,0x46,0x16,0x1E,0x16,0x06,0x0F,0}, {0x3C,0x66,0x03,0x03,0x73,0x66,0x7C,0},
-    {0x33,0x33,0x33,0x3F,0x33,0x33,0x33,0}, {0x1E,0x0C,0x0C,0x0C,0x0C,0x0C,0x1E,0},
-    {0x78,0x30,0x30,0x30,0x33,0x33,0x1E,0}, {0x67,0x66,0x36,0x1E,0x36,0x66,0x67,0},
-    {0x0F,0x06,0x06,0x06,0x46,0x66,0x7F,0}, {0x63,0x77,0x7F,0x7F,0x6B,0x63,0x63,0},
-    {0x63,0x67,0x6F,0x7B,0x73,0x63,0x63,0}, {0x1C,0x36,0x63,0x63,0x63,0x36,0x1C,0},
-    {0x3F,0x66,0x66,0x3E,0x06,0x06,0x0F,0}, {0x1E,0x33,0x33,0x33,0x3B,0x1E,0x38,0},
-    {0x3F,0x66,0x66,0x3E,0x36,0x66,0x67,0}, {0x1E,0x33,0x07,0x0E,0x38,0x33,0x1E,0},
-    {0x3F,0x2D,0x0C,0x0C,0x0C,0x0C,0x1E,0}, {0x33,0x33,0x33,0x33,0x33,0x33,0x3F,0},
-    {0x33,0x33,0x33,0x33,0x33,0x1E,0x0C,0}, {0x63,0x63,0x63,0x6B,0x7F,0x77,0x63,0},
-    {0x63,0x63,0x36,0x1C,0x1C,0x36,0x63,0}, {0x33,0x33,0x33,0x1E,0x0C,0x0C,0x1E,0},
-    {0x7F,0x61,0x30,0x18,0x0C,0x46,0x7F,0}, {0x1E,0x06,0x06,0x06,0x06,0x06,0x1E,0},
-    {0x03,0x06,0x0C,0x18,0x30,0x60,0,0}, {0x1E,0x18,0x18,0x18,0x18,0x18,0x1E,0},
-    {0x08,0x1C,0x36,0x63,0,0,0,0}, {0,0,0,0,0,0,0,0xFF}, {0x0C,0x0C,0x18,0,0,0,0,0},
-    {0,0,0x1E,0x30,0x3E,0x33,0x6E,0}, {0x07,0x06,0x06,0x3E,0x66,0x66,0x3B,0},
-    {0,0,0x1E,0x33,0x03,0x33,0x1E,0}, {0x38,0x30,0x30,0x3e,0x33,0x33,0x6E,0},
-    {0,0,0x1E,0x33,0x3f,0x03,0x1E,0}, {0x1C,0x36,0x06,0x0f,0x06,0x06,0x0F,0},
-    {0,0,0x6E,0x33,0x33,0x3E,0x30,0x1F}, {0x07,0x06,0x36,0x6E,0x66,0x66,0x67,0},
-    {0x0C,0,0x0E,0x0C,0x0C,0x0C,0x1E,0}, {0x30,0,0x30,0x30,0x30,0x33,0x33,0x1E},
-    {0x07,0x06,0x66,0x36,0x1E,0x36,0x67,0}, {0x0E,0x0C,0x0C,0x0C,0x0C,0x0C,0x1E,0},
-    {0,0,0x33,0x7F,0x7F,0x6B,0x63,0}, {0,0,0x1F,0x33,0x33,0x33,0x33,0},
-    {0,0,0x1E,0x33,0x33,0x33,0x1E,0}, {0,0,0x3B,0x66,0x66,0x3E,0x06,0x0F},
-    {0,0,0x6E,0x33,0x33,0x3E,0x30,0x78}, {0,0,0x3B,0x6E,0x66,0x06,0x0F,0},
-    {0,0,0x3E,0x03,0x1E,0x30,0x1F,0}, {0x08,0x0C,0x3E,0x0C,0x0C,0x2C,0x18,0},
-    {0,0,0x33,0x33,0x33,0x33,0x6E,0}, {0,0,0x33,0x33,0x33,0x1E,0x0C,0},
-    {0,0,0x63,0x6B,0x7F,0x7F,0x36,0}, {0,0,0x63,0x36,0x1C,0x36,0x63,0},
-    {0,0,0x33,0x33,0x33,0x3E,0x30,0x1F}, {0,0,0x3F,0x19,0x0C,0x26,0x3F,0},
-    {0x38,0x0C,0x0C,0x07,0x0C,0x0C,0x38,0}, {0x18,0x18,0x18,0,0x18,0x18,0x18,0},
-    {0x07,0x0C,0x0C,0x38,0x0C,0x0C,0x07,0}, {0x6E,0x3B,0,0,0,0,0,0}, {0,0,0,0,0,0,0,0}
-};
+static const u8 *font8x8 = (const u8 *)
+    "\x00\x00\x00\x00\x00\x00\x00\x00\x18\x18\x18\x18\x18\x00\x18\x00\x6C\x6C\x00\x00\x00\x00\x00\x00"
+    "\x36\x7F\x36\x36\x7F\x36\x00\x00\x0C\x3E\x03\x1E\x30\x1F\x0C\x00\x63\x33\x18\x0C\x66\x63\x00\x00"
+    "\x1C\x36\x1C\x6E\x3B\x33\x6E\x00\x06\x06\x03\x00\x00\x00\x00\x00\x18\x0C\x06\x06\x06\x0C\x18\x00"
+    "\x06\x0C\x18\x18\x18\x0C\x06\x00\x00\x66\x3C\xFF\x3C\x66\x00\x00\x00\x0C\x0C\x3F\x0C\x0C\x00\x00"
+    "\x00\x00\x00\x00\x00\x0C\x0C\x06\x00\x00\x00\x3F\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0C\x0C\x00"
+    "\x60\x30\x18\x0C\x06\x03\x00\x00\x3E\x63\x73\x7B\x6F\x67\x3E\x00\x0C\x0E\x0C\x0C\x0C\x0C\x3F\x00"
+    "\x1E\x33\x30\x1C\x06\x33\x3F\x00\x1E\x33\x30\x1C\x30\x33\x1E\x00\x38\x3C\x36\x33\x7F\x30\x78\x00"
+    "\x3F\x03\x1F\x30\x30\x33\x1E\x00\x1C\x06\x03\x1F\x33\x33\x1E\x00\x3F\x33\x30\x18\x0C\x0C\x0C\x00"
+    "\x1E\x33\x33\x1E\x33\x33\x1E\x00\x1E\x33\x33\x3E\x30\x18\x0E\x00\x00\x0C\x0C\x00\x00\x0C\x0C\x00"
+    "\x00\x0C\x0C\x00\x00\x0C\x0C\x06\x18\x0C\x06\x03\x06\x0C\x18\x00\x00\x00\x3F\x00\x00\x3F\x00\x00"
+    "\x06\x0C\x18\x30\x18\x0C\x06\x00\x1E\x33\x30\x18\x0C\x00\x0C\x00\x3E\x63\x7B\x7B\x7B\x03\x1E\x00"
+    "\x0C\x1E\x33\x33\x3F\x33\x33\x00\x3F\x66\x66\x3E\x66\x66\x3F\x00\x3C\x66\x03\x03\x03\x66\x3C\x00"
+    "\x1F\x36\x66\x66\x66\x36\x1F\x00\x7F\x46\x16\x1E\x16\x46\x7F\x00\x7F\x46\x16\x1E\x16\x06\x0F\x00"
+    "\x3C\x66\x03\x03\x73\x66\x7C\x00\x33\x33\x33\x3F\x33\x33\x33\x00\x1E\x0C\x0C\x0C\x0C\x0C\x1E\x00"
+    "\x78\x30\x30\x30\x33\x33\x1E\x00\x67\x66\x36\x1E\x36\x66\x67\x00\x0F\x06\x06\x06\x46\x66\x7F\x00"
+    "\x63\x77\x7F\x7F\x6B\x63\x63\x00\x63\x67\x6F\x7B\x73\x63\x63\x00\x1C\x36\x63\x63\x63\x36\x1C\x00"
+    "\x3F\x66\x66\x3E\x06\x06\x0F\x00\x1E\x33\x33\x33\x3B\x1E\x38\x00\x3F\x66\x66\x3E\x36\x66\x67\x00"
+    "\x1E\x33\x07\x0E\x38\x33\x1E\x00\x3F\x2D\x0C\x0C\x0C\x0C\x1E\x00\x33\x33\x33\x33\x33\x33\x3F\x00"
+    "\x33\x33\x33\x33\x33\x1E\x0C\x00\x63\x63\x63\x6B\x7F\x77\x63\x00\x63\x63\x36\x1C\x1C\x36\x63\x00"
+    "\x33\x33\x33\x1E\x0C\x0C\x1E\x00\x7F\x61\x30\x18\x0C\x46\x7F\x00\x1E\x06\x06\x06\x06\x06\x1E\x00"
+    "\x03\x06\x0C\x18\x30\x60\x00\x00\x1E\x18\x18\x18\x18\x18\x1E\x00\x08\x1C\x36\x63\x00\x00\x00\x00"
+    "\x00\x00\x00\x00\x00\x00\x00\xFF\x0C\x0C\x18\x00\x00\x00\x00\x00\x00\x00\x1E\x30\x3E\x33\x6E\x00"
+    "\x07\x06\x06\x3E\x66\x66\x3B\x00\x00\x00\x1E\x33\x03\x33\x1E\x00\x38\x30\x30\x3E\x33\x33\x6E\x00"
+    "\x00\x00\x1E\x33\x3F\x03\x1E\x00\x1C\x36\x06\x0F\x06\x06\x0F\x00\x00\x00\x6E\x33\x33\x3E\x30\x1F"
+    "\x07\x06\x36\x6E\x66\x66\x67\x00\x0C\x00\x0E\x0C\x0C\x0C\x1E\x00\x30\x00\x30\x30\x30\x33\x33\x1E"
+    "\x07\x06\x66\x36\x1E\x36\x67\x00\x0E\x0C\x0C\x0C\x0C\x0C\x1E\x00\x00\x00\x33\x7F\x7F\x6B\x63\x00"
+    "\x00\x00\x1F\x33\x33\x33\x33\x00\x00\x00\x1E\x33\x33\x33\x1E\x00\x00\x00\x3B\x66\x66\x3E\x06\x0F"
+    "\x00\x00\x6E\x33\x33\x3E\x30\x78\x00\x00\x3B\x6E\x66\x06\x0F\x00\x00\x00\x3E\x03\x1E\x30\x1F\x00"
+    "\x08\x0C\x3E\x0C\x0C\x2C\x18\x00\x00\x00\x33\x33\x33\x33\x6E\x00\x00\x00\x33\x33\x33\x1E\x0C\x00"
+    "\x00\x00\x63\x6B\x7F\x7F\x36\x00\x00\x00\x63\x36\x1C\x36\x63\x00\x00\x00\x33\x33\x33\x3E\x30\x1F"
+    "\x00\x00\x3F\x19\x0C\x26\x3F\x00\x38\x0C\x0C\x07\x0C\x0C\x38\x00\x18\x18\x18\x00\x18\x18\x18\x00"
+    "\x07\x0C\x0C\x38\x0C\x0C\x07\x00\x6E\x3B\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00";
 
 typedef struct { int wave, score, level, fireRate, damage, hp, maxHp; float moveSpeed; } VampSave;
 typedef struct { float x, y, hp, maxHp, speed; int active, isBoss; } VampEnemy;
 typedef struct { float x, y, vx, vy; int active; } VampBullet;
 
 static void drawStr(GSGLOBAL *gs, int x, int y, int scale, const char *s, u64 col) {
-    for (int i = 0; s[i]; i++) {
-        int c = (unsigned char)s[i] - 32;
+    for (int i = 0; *(s + i); i++) {
+        int c = (unsigned char)(*(s + i)) - 32;
         if (c < 0 || c >= 96) continue;
         for (int row = 0; row < 8; row++) {
-            u8 bits = font8x8[c][row];
+            u8 bits = *(font8x8 + (c * 8 + row));
             for (int colBit = 0; colBit < 8; colBit++) {
                 if (bits & (1 << colBit)) {
                     int px = x + (i * 8 + colBit) * scale;
@@ -94,7 +79,7 @@ static int loadGame(VampSave *s) {
     return 0;
 }
 
-int main(int argc, char *argv[]) {
+int main(int argc, char *argv) {
     SifInitRpc(0);
     SifLoadModule("rom0:SIO2MAN", 0, NULL);
     SifLoadModule("rom0:PADMAN", 0, NULL);
@@ -117,7 +102,7 @@ int main(int argc, char *argv[]) {
     VampEnemy *enemies = calloc(18, sizeof(VampEnemy));
     VampBullet *bullets = calloc(20, sizeof(VampBullet));
     char *hud = malloc(64);
-    int state = 0; // 0 = Menu, 1 = Jogando, 2 = Escolha de Upgrade
+    int state = 0;
     int menuOpt = 0, upgOpt = 0, hasSave = loadGame(&game);
     float px = 320.0f, py = 224.0f;
     int shootTimer = 0, spawnTimer = 0, killsInWave = 0, bossActive = 0, msgTimer = 0;
@@ -152,7 +137,6 @@ int main(int argc, char *argv[]) {
                 px = 320.0f; py = 224.0f; killsInWave = 0; bossActive = 0; state = 1;
             }
         } else if (state == 2) {
-            // TELA DE ESCOLHA DE MELHORIA AO SUBIR DE NIVEL
             gsKit_prim_sprite(gs, 90, 95, 550, 345, 1, GS_SETREG_RGBAQ(20, 20, 38, 0, 0));
             drawStr(gs, 150, 115, 2, "SUBIU DE NIVEL! ESCOLHA:", GS_SETREG_RGBAQ(255, 215, 0, 0, 0));
             u64 u0 = (upgOpt == 0) ? GS_SETREG_RGBAQ(0, 255, 180, 0, 0) : GS_SETREG_RGBAQ(180, 180, 180, 0, 0);
@@ -178,21 +162,21 @@ int main(int argc, char *argv[]) {
             if ((pad & PAD_DOWN) && py < 410) py += game.moveSpeed;
             if (pressed & PAD_START) state = 0;
 
-            // Spawn controlado de inimigos comuns (maximo 18 na tela)
             int spawnDelay = 65 - (game.wave * 2);
-if (spawnDelay < 28) spawnDelay = 28;
-if (++spawnTimer >= spawnDelay) {
-spawnTimer = 0;
-for (int i = 0; i < 18; i++) {
-if (!enemies[i].active) {
-int s = rand() % 4;
-enemies[i].x = (s == 0) ? 24 : (s == 1) ? 605 : (30 + rand() % 570);
-enemies[i].y = (s == 2) ? 48 : (s == 3) ? 415 : (55 + rand() % 350);
-enemies[i].isBoss = 0;
-enemies[i].maxHp = 18 + game.wave * 6;
-enemies[i].hp = enemies[i].maxHp;
-enemies[i].speed = 0.95f + game.wave * 0.06f;
-enemies[i].active = 1;
+            if (spawnDelay < 28) spawnDelay = 28;
+            if (++spawnTimer >= spawnDelay) {
+                spawnTimer = 0;
+                for (int i = 0; i < 18; i++) {
+                    VampEnemy *e = enemies + i;
+                    if (!e->active) {
+                        int s = rand() % 4;
+                        e->x = (s == 0) ? 24 : (s == 1) ? 605 : (30 + rand() % 570);
+                        e->y = (s == 2) ? 48 : (s == 3) ? 415 : (55 + rand() % 350);
+                        e->isBoss = 0;
+                        e->maxHp = 18 + game.wave * 6;
+                        e->hp = e->maxHp;
+e->speed = 0.95f + game.wave * 0.06f;
+e->active = 1;
 break;
 }
 }
@@ -201,51 +185,56 @@ if (++shootTimer >= game.fireRate) {
 shootTimer = 0;
 int target = -1; float best = 99999.0f;
 for (int i = 0; i < 18; i++) {
-if (enemies[i].active) {
-float dx = enemies[i].x - px, dy = enemies[i].y - py;
+VampEnemy *e = enemies + i;
+if (e->active) {
+float dx = e->x - px, dy = e->y - py;
 float d = sqrtf(dx * dx + dy * dy);
 if (d < best) { best = d; target = i; }
 }
 }
 if (target != -1) {
+VampEnemy *t = enemies + target;
 for (int b = 0; b < 20; b++) {
-if (!bullets[b].active) {
-float dx = enemies[target].x - px, dy = enemies[target].y - py;
+VampBullet *bl = bullets + b;
+if (!bl->active) {
+float dx = t->x - px, dy = t->y - py;
 float l = sqrtf(dx * dx + dy * dy);
-bullets[b] = (VampBullet){px, py, (dx / l) * 6.5f, (dy / l) * 6.5f, 1};
+*bl = (VampBullet){px, py, (dx / l) * 6.5f, (dy / l) * 6.5f, 1};
 break;
 }
 }
 }
 }
 for (int b = 0; b < 20; b++) {
-if (!bullets[b].active) continue;
-bullets[b].x += bullets[b].vx; bullets[b].y += bullets[b].vy;
-if (bullets[b].x < 18 || bullets[b].x > 615 || bullets[b].y < 42 || bullets[b].y > 425) {
-bullets[b].active = 0; continue;
+VampBullet bl = bullets + b;
+if (!bl->active) continue;
+bl->x += bl->vx; bl->y += bl->vy;
+if (bl->x < 18 || bl->x > 615 || bl->y < 42 || bl->y > 425) {
+bl->active = 0; continue;
 }
-drawStr(gs, (int)bullets[b].x, (int)bullets[b].y, 2, "*", GS_SETREG_RGBAQ(255, 230, 40, 0, 0));
+drawStr(gs, (int)bl->x, (int)bl->y, 2, "", GS_SETREG_RGBAQ(255, 230, 40, 0, 0));
 }
 for (int i = 0; i < 18; i++) {
-if (!enemies[i].active) continue;
-float dx = px - enemies[i].x, dy = py - enemies[i].y;
+VampEnemy *e = enemies + i;
+if (!e->active) continue;
+float dx = px - e->x, dy = py - e->y;
 float l = sqrtf(dx * dx + dy * dy);
-if (l > 1.0f) { enemies[i].x += (dx / l) * enemies[i].speed; enemies[i].y += (dy / l) * enemies[i].speed; }
-if (l < (enemies[i].isBoss ? 22.0f : 14.0f)) {
-game.hp -= enemies[i].isBoss ? 2 : 1;
+if (l > 1.0f) { e->x += (dx / l) * e->speed; e->y += (dy / l) * e->speed; }
+if (l < (e->isBoss ? 22.0f : 14.0f)) {
+game.hp -= e->isBoss ? 2 : 1;
 if (game.hp <= 0) { state = 0; hasSave = loadGame(&game); }
 }
 for (int b = 0; b < 20; b++) {
-if (!bullets[b].active) continue;
-if (fabsf(bullets[b].x - enemies[i].x) < 16 && fabsf(bullets[b].y - enemies[i].y) < 16) {
-bullets[b].active = 0;
-enemies[i].hp -= game.damage;
-if (enemies[i].hp <= 0) {
-int wasBoss = enemies[i].isBoss;
-enemies[i].active = 0;
+VampBullet *bl = bullets + b;
+if (!bl->active) continue;
+if (fabsf(bl->x - e->x) < 16 && fabsf(bl->y - e->y) < 16) {
+bl->active = 0;
+e->hp -= game.damage;
+if (e->hp <= 0) {
+int wasBoss = e->isBoss;
+e->active = 0;
 game.score += wasBoss ? 150 : 10;
 if (wasBoss) {
-// SO SALVA E AVANCA ONDA DEPOIS DE DERROTAR O CHEFAO
 bossActive = 0;
 killsInWave = 0;
 game.wave++;
@@ -255,15 +244,13 @@ hasSave = 1;
 msgTimer = 75;
 } else {
 killsInWave++;
-// Sobe de nivel a cada 15 abates e abre escolha de poder
 if (killsInWave % 15 == 0) {
 game.level++;
 upgOpt = 0;
 state = 2;
-// Spawna 1 unico chefao se nao houver nenhum ativo
 if (!bossActive) {
 bossActive = 1;
-enemies[i] = (VampEnemy){320.0f, 65.0f, 140.0f * game.wave, 140.0f * game.wave, 0.85f, 1, 1};
+*e = (VampEnemy){320.0f, 65.0f, 140.0f * game.wave, 140.0f * game.wave, 0.85f, 1, 1};
 }
 }
 }
@@ -271,13 +258,13 @@ enemies[i] = (VampEnemy){320.0f, 65.0f, 140.0f * game.wave, 140.0f * game.wave, 
 break;
 }
 }
-if (enemies[i].isBoss) {
-int barW = (int)((enemies[i].hp / enemies[i].maxHp) * 52);
-gsKit_prim_sprite(gs, (int)enemies[i].x - 4, (int)enemies[i].y - 8, (int)enemies[i].x - 4 + barW, (int)enemies[i].y - 3, 1, GS_SETREG_RGBAQ(200, 0, 255, 0, 0));
-drawStr(gs, (int)enemies[i].x, (int)enemies[i].y, 2, "(B)", GS_SETREG_RGBAQ(230, 80, 255, 0, 0));
+if (e->isBoss) {
+int barW = (int)((e->hp / e->maxHp) * 52);
+gsKit_prim_sprite(gs, (int)e->x - 4, (int)e->y - 8, (int)e->x - 4 + barW, (int)e->y - 3, 1, GS_SETREG_RGBAQ(200, 0, 255, 0, 0));
+drawStr(gs, (int)e->x, (int)e->y, 2, "(B)", GS_SETREG_RGBAQ(230, 80, 255, 0, 0));
 } else {
 u64 c = (game.wave % 2 == 0) ? GS_SETREG_RGBAQ(255, 80, 80, 0, 0) : GS_SETREG_RGBAQ(80, 255, 100, 0, 0);
-drawStr(gs, (int)enemies[i].x, (int)enemies[i].y, 2, "z", c);
+drawStr(gs, (int)e->x, (int)e->y, 2, "z", c);
 }
 }
 gsKit_prim_sprite(gs, (int)px - 2, (int)py - 2, (int)px + 18, (int)py + 18, 1, GS_SETREG_RGBAQ(0, 120, 255, 0, 0));
