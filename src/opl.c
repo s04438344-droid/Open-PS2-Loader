@@ -10,8 +10,7 @@
 #include <string.h>
 #include <math.h>
 
-// Fonte bitmap 8x8 embutida (A-Z, 0-9, simbolos) para zero dependencias
-static const u8 font8x8[96][8] = {
+static const u8 font8x8[][8] = {
     {0,0,0,0,0,0,0,0}, {0x18,0x18,0x18,0x18,0x18,0,0x18,0}, {0x6C,0x6C,0,0,0,0,0,0},
     {0x36,0x7F,0x36,0x36,0x7F,0x36,0,0}, {0x0C,0x3E,0x03,0x1E,0x30,0x1F,0x0C,0},
     {0x63,0x33,0x18,0x0C,0x66,0x63,0,0}, {0x1C,0x36,0x1C,0x6E,0x3B,0x33,0x6E,0},
@@ -60,8 +59,6 @@ static const u8 font8x8[96][8] = {
     {0x07,0x0C,0x0C,0x38,0x0C,0x0C,0x07,0}, {0x6E,0x3B,0,0,0,0,0,0}, {0,0,0,0,0,0,0,0}
 };
 
-static char padBuf[256] __attribute__((aligned(64)));
-
 typedef struct { int wave, score, level, fireRate, hp, maxHp; } VampSave;
 typedef struct { float x, y, hp, maxHp, speed; int active, isBoss; } VampEnemy;
 typedef struct { float x, y, vx, vy; int active; } VampBullet;
@@ -101,6 +98,7 @@ int main(int argc, char *argv[]) {
     SifLoadModule("rom0:SIO2MAN", 0, NULL);
     SifLoadModule("rom0:PADMAN", 0, NULL);
     padInit(0);
+    char *padBuf = memalign(64, 256);
     padPortOpen(0, 0, padBuf);
 
     dmaKit_init(D_CTRL_RELE_OFF, D_CTRL_MFD_OFF, D_CTRL_STS_UNSPEC, D_CTRL_STD_OFF, D_CTRL_RCYC_8, 1 << DMA_CHANNEL_GIF);
@@ -115,14 +113,14 @@ int main(int argc, char *argv[]) {
     gsKit_mode_switch(gs, GS_ONESHOT);
 
     VampSave game = {1, 0, 1, 20, 100, 100};
-    VampEnemy enemies;
-    VampBullet bullets;
+    VampEnemy *enemies = calloc(35, sizeof(VampEnemy));
+    VampBullet *bullets = calloc(25, sizeof(VampBullet));
+    char *hud = malloc(64);
     int inMenu = 1, menuOpt = 0, hasSave = loadGame(&game);
     float px = 320.0f, py = 224.0f;
     int shootTimer = 0, spawnTimer = 0, killsInWave = 0, msgTimer = 0;
     u32 oldPad = 0;
     struct padButtonStatus buttons;
-    char hud;
 
     while (1) {
         u32 pad = 0;
@@ -141,14 +139,14 @@ int main(int argc, char *argv[]) {
             u64 c1 = (menuOpt == 1) ? GS_SETREG_RGBAQ(0, 255, 180, 0, 0) : GS_SETREG_RGBAQ(100, 100, 100, 0, 0);
             drawStr(gs, 200, 190, 2, menuOpt == 0 ? "> NOVO JOGO" : "  NOVO JOGO", c0);
             drawStr(gs, 200, 230, 2, menuOpt == 1 ? "> CONTINUAR" : "  CONTINUAR", c1);
-            drawStr(gs, 160, 320, 2, "APERTE [X] PARA INICIAR", GS_SETREG_RGBAQ(150, 150, 190, 0, 0));
+            drawStr(gs, 160, 320, 2, "APERTE (X) PARA INICIAR", GS_SETREG_RGBAQ(150, 150, 190, 0, 0));
 
             if ((pressed & (PAD_UP | PAD_DOWN)) && hasSave) menuOpt = !menuOpt;
             if (pressed & PAD_CROSS) {
                 if (menuOpt == 0) game = (VampSave){1, 0, 1, 20, 100, 100};
                 else if (hasSave) { loadGame(&game); game.hp = game.maxHp; }
-                memset(enemies, 0, sizeof(enemies));
-                memset(bullets, 0, sizeof(bullets));
+                memset(enemies, 0, 35 * sizeof(VampEnemy));
+                memset(bullets, 0, 25 * sizeof(VampBullet));
                 px = 320.0f; py = 224.0f; killsInWave = 0; inMenu = 0;
             }
         } else {
@@ -198,7 +196,7 @@ int main(int argc, char *argv[]) {
             }
 
             for (int b = 0; b < 25; b++) {
-if (!bullets[b].active) continue;
+                if (!bullets[b].active) continue;
 bullets[b].x += bullets[b].vx; bullets[b].y += bullets[b].vy;
 if (bullets[b].x < 18 || bullets[b].x > 615 || bullets[b].y < 42 || bullets[b].y > 425) {
 bullets[b].active = 0; continue;
@@ -234,7 +232,7 @@ break;
 }
 if (enemies[i].isBoss) {
 gsKit_prim_sprite(gs, (int)enemies[i].x - 4, (int)enemies[i].y - 8, (int)enemies[i].x + 48, (int)enemies[i].y - 3, 1, GS_SETREG_RGBAQ(200, 0, 255, 0, 0));
-drawStr(gs, (int)enemies[i].x, (int)enemies[i].y, 2, "[B]", GS_SETREG_RGBAQ(230, 80, 255, 0, 0));
+drawStr(gs, (int)enemies[i].x, (int)enemies[i].y, 2, "(B)", GS_SETREG_RGBAQ(230, 80, 255, 0, 0));
 } else {
 u64 c = (game.wave % 2 == 0) ? GS_SETREG_RGBAQ(255, 80, 80, 0, 0) : GS_SETREG_RGBAQ(80, 255, 100, 0, 0);
 drawStr(gs, (int)enemies[i].x, (int)enemies[i].y, 2, "z", c);
@@ -244,7 +242,7 @@ gsKit_prim_sprite(gs, (int)px - 2, (int)py - 2, (int)px + 18, (int)py + 18, 1, G
 drawStr(gs, (int)px, (int)py, 2, "@", GS_SETREG_RGBAQ(255, 255, 255, 0, 0));
 gsKit_prim_sprite(gs, 16, 12, 166, 28, 1, GS_SETREG_RGBAQ(120, 20, 20, 0, 0));
 gsKit_prim_sprite(gs, 16, 12, 16 + (game.hp * 150) / game.maxHp, 28, 1, GS_SETREG_RGBAQ(40, 220, 80, 0, 0));
-sprintf(hud, "ONDA:%d NV:%d PTS:%d [START:SALVAR]", game.wave, game.level, game.score);
+sprintf(hud, "ONDA:%d NV:%d PTS:%d (START:SALVAR)", game.wave, game.level, game.score);
 drawStr(gs, 180, 14, 1, hud, GS_SETREG_RGBAQ(255, 255, 255, 0, 0));
 if (msgTimer > 0) {
 msgTimer--;
